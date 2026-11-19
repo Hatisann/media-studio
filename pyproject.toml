@@ -1,0 +1,9 @@
+[project]
+name = "ai-media-studio"
+version = "0.1.0"
+description = "Local workspace for planning YouTube video production"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

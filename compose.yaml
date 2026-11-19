@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /data/ai_media_studio.db
+      UPLOAD_DIR: /data/uploads
+      VOICEVOX_BASE_URL: http://voicevox:50021
+    volumes:
+      - studio-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - voicevox
+
+  voicevox:
+    image: voicevox/voicevox_engine:cpu-ubuntu24.04-0.26.1
+    restart: unless-stopped
+    expose:
+      - "50021"
+
+volumes:
+  studio-data:
+    name: ai-media-studio-data

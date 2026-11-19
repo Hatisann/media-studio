@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ app_name }}</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/visual-plan.css?v=expression-library-1"></head>
+<body><header><div class="brand"><span class="brand-icon">A</span><div><strong>{{ app_name }}</strong><small>Video production workspace</small></div></div><div class="header-note">LOCAL WORKSPACE <i></i></div></header>
+<main><section class="intro"><div><p class="eyebrow">CREATOR STUDIO / MVP</p><h1>動画制作を、<em>ひとつの場所に。</em></h1><p class="lead">テーマから台本、参考文献、音声素材まで。制作の進み具合を整理できます。</p><p class="lead">GoogleアカウントやYouTube連携は不要です。チャンネル名はこのアプリ内で整理するための名前です。</p></div><div class="intro-actions"><button class="secondary" id="new-channel">チャンネルを追加</button><button class="primary" id="new-project">＋ 新しいプロジェクト</button></div></section>
+<section class="stats"><div class="stat"><span>制作プロジェクト</span><strong id="stat-projects">—</strong><small>すべてのチャンネル</small></div><div class="stat"><span>登録チャンネル</span><strong id="stat-channels">—</strong><small>制作先チャンネル</small></div><div class="stat"><span>参考資料</span><strong id="stat-sources">—</strong><small>出典データ</small></div></section>
+<section id="onboarding" class="onboarding hidden" aria-live="polite"><div><p class="eyebrow">はじめの一歩</p><h2 id="onboarding-title"></h2><p id="onboarding-description"></p></div><button id="onboarding-action" class="primary"></button></section>
+<section class="workspace"><div class="section-heading"><div><p class="eyebrow">WORKSPACE</p><h2>プロジェクト</h2></div><div class="filters"><select id="channel-filter"><option value="">すべてのチャンネル</option></select><select id="format-filter"><option value="">すべての形式</option><option value="long">通常動画</option><option value="short">Shorts</option></select></div></div><div id="project-list" class="project-list"></div></section></main>
+<div id="modal" class="modal hidden"><div class="modal-card"><div class="modal-top"><div><p class="eyebrow">PROJECT DETAILS</p><h2 id="modal-title">新しいプロジェクト</h2></div><button class="icon-button" id="close-modal">×</button></div>
+<form id="project-form"><input type="hidden" id="project-id"><label>プロジェクト名<input required id="name" maxlength="160" placeholder="例：睡眠と記憶の関係を研究から解説"><small class="field-help">制作する動画1本の作業名です。公開タイトルは後から決められます。</small></label><div class="two-col"><label>チャンネル<select required id="channel-id"></select><small class="field-help">このアプリ内で整理する名前です。YouTubeチャンネルが未作成なら仮の名前で構いません。</small><small id="selected-channel-description" class="channel-profile"></small></label><label>ジャンル<input required id="genre" list="genres" placeholder="例：心理学"><small class="field-help">動画の分野・教科を書きます。例：心理学、数学、気象学、英語。</small><datalist id="genres"><option>受験・教育</option><option>数学</option><option>物理</option><option>化学</option><option>英語</option><option>心理学</option><option>精神医学</option><option>神経科学</option><option>認知科学</option><option>発達科学</option><option>気象学</option><option>地学</option><option>地理学</option><option>科学雑学</option></datalist></label></div><label>動画形式<div class="format-options"><label><input type="radio" name="format" value="long" checked><span>▰ 通常動画<small>16:9 · 1920 × 1080</small></span></label><label><input type="radio" name="format" value="short"><span>▯ Shorts<small>9:16 · 1080 × 1920</small></span></label></div></label><label>テーマ<input id="theme" maxlength="1000" placeholder="例：睡眠時間と記憶の定着に関する研究を紹介する"><small class="field-help">この動画で扱う具体的な問いや内容を書きます。まだ決まっていなければ空欄でも構いません。</small></label><div class="modal-actions"><button type="button" id="delete-project" class="danger hidden">削除</button><button type="button" id="cancel-modal" class="secondary">キャンセル</button><button class="primary" type="submit">保存する</button></div></form>
+<div id="editor" class="editor hidden">
+<div class="editor-tabs"><button class="tab active" data-tab="script">台本</button><button class="tab" data-tab="sources">出典 <span id="source-count">0</span></button><button class="tab" data-tab="audio">音声 <span id="audio-count">0</span></button></div>
+<div id="tab-script" class="tab-panel">
+<p class="muted">台本を貼り付けるか入力して保存します。JSONファイルから読み込むこともできます。</p>
+<label>台本<textarea id="script-content" rows="12" placeholder="台本を貼り付けるか、ここで入力してください"></textarea></label>
+<div id="short-draft-tools" class="hidden">
+<button type="button" id="generate-short-draft" class="primary small-button">Shorts台本・制作シートをGeminiで生成</button>
+<small id="short-draft-status" class="field-help" aria-live="polite">Geminiを1回呼び出します。生成結果は台本欄に自動保存されません。</small>
+<div id="short-production-output" class="hidden">
+<label>タイムコード付き制作シート<textarea id="short-production-sheet" rows="16" readonly></textarea></label>
+<button type="button" id="copy-short-production-sheet" class="secondary small-button" disabled>制作シートをコピー</button>
+</div>
+</div>
+<div id="long-draft-tools" class="hidden">
+<button type="button" id="generate-long-draft" class="primary small-button">横動画台本・スライド構成をGeminiで生成</button>
+<small id="long-draft-status" class="field-help" aria-live="polite">Geminiを1回呼び出します。章数と全体の尺はテーマに合わせて生成します。</small>
+<div id="long-production-output" class="hidden">
+<label>タイムコード付き制作シート<textarea id="long-production-sheet" rows="20" readonly></textarea></label>
+<button type="button" id="copy-long-production-sheet" class="secondary small-button" disabled>制作シートをコピー</button>
+</div>
+</div>
+<div class="script-actions"><button id="save-script" class="primary small-button">台本を保存</button></div>
+<form id="script-import-form" class="import-form"><label>台本JSONを読み込む<input type="file" id="script-json-file" accept=".json,application/json" required></label><button class="secondary small-button">JSONを読み込む</button><small class="field-help">{"content":"台本本文"} の形式です。読み込み後、内容を確認して「台本を保存」を押してください。</small></form>
+</div>
+<div id="tab-sources" class="tab-panel hidden"><form id="source-form" class="source-form"><input required id="source-title" placeholder="資料タイトル"><input id="source-authors" placeholder="著者"><input id="source-year" type="number" placeholder="発行年"><input id="source-doi" placeholder="DOI"><input id="source-url" placeholder="URL"><select id="source-type"><option value="paper">論文</option><option value="book">書籍</option><option value="website">ウェブサイト</option><option value="other">その他</option></select><textarea id="source-notes" placeholder="参考にした内容"></textarea><button class="primary small-button">出典を追加</button></form><form id="source-import-form" class="import-form"><label>出典JSONを読み込む<input type="file" id="source-json-file" accept=".json,application/json" required></label><button class="secondary small-button">出典をインポート</button><small class="field-help">{"sources":[{"title":"資料タイトル","authors":"著者","publication_year":2024,"doi":"","url":"","source_type":"paper","notes":"参考にした内容"}]} の形式です。読み込み内容は既存出典に追加されます。</small></form><div id="source-list"></div></div>
+<div id="tab-audio" class="tab-panel hidden">
+<p class="muted">保存済みまたは編集中の台本を、ローカルVOICEVOXでナースロボ＿タイプＴの音声にします。生成したWAVはこのプロジェクトに保存され、動画の自動生成にも使えます。</p>
+<div class="voicevox-tools"><label>ナースロボ＿タイプＴのスタイル<select id="voicevox-style"><option value="">VOICEVOXから話者を読み込みます</option></select></label><button type="button" id="refresh-voicevox-styles" class="secondary small-button">スタイル再読み込み</button><button type="button" id="generate-voicevox-audio" class="primary small-button">台本を音声化</button><small id="voicevox-status" class="field-help" aria-live="polite">VOICEVOXの起動状態を確認しています…</small></div>
+<label class="speech-rate-control" for="voicevox-speed">話速 <span><output id="voicevox-speed-value" for="voicevox-speed">1.30</output> 倍</span><input id="voicevox-speed" type="range" min="0.5" max="2" step="0.05" value="1.3"></label>
+<p class="field-help">初期設定は音高 -0.04・抑揚 1.68・音量 1.00です。話速は音声化のたびに変更できます。台本中の <code>**強調したい語**</code> は、アスタリスクだけを読み飛ばします。間やアクセントはVOICEVOXが文章から判定します。</p>
+<div class="pronunciation-tools">
+<button type="button" id="suggest-pronunciation" class="secondary small-button">低コスト校正＋音声化</button>
+<label class="search-option"><input id="pronunciation-use-search" type="checkbox"> Google検索で読みを裏取りする（必要なときだけ）</label>
+<small id="pronunciation-status" class="field-help" aria-live="polite">既定では検索を使わず、校正箇所だけをGeminiに返させます。検索を有効にすると追加のAPI利用が発生する場合があります。</small>
+<label for="pronunciation-content">音声用の読み候補（任意・編集できます）</label>
+<textarea id="pronunciation-content" rows="5" placeholder="読み上げ用テキストを貼り付け・編集できます。空欄なら台本欄をそのまま音声化します。"></textarea>
+<small class="field-help">ここに貼った文章は「台本を音声化」で使用します。Geminiは呼び出しません。台本・字幕は変更されません。台本との対応や読みを確認してください。読み候補は画面を閉じると消えます。</small>
+<div id="pronunciation-changes" class="pronunciation-results"></div>
+<div id="pronunciation-sources" class="pronunciation-results"></div>
+<iframe id="pronunciation-search-suggestions" title="Google検索候補" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" class="hidden"></iframe>
+<details class="pronunciation-analysis"><summary>VOICEVOXの解析結果を見る</summary><pre id="pronunciation-analysis"></pre></details>
+<details class="pronunciation-analysis"><summary>保存されたGemini応答を見る</summary>
+<p class="field-help">読み校正の応答は形式チェック前に保存します。内容は未検証で、元の台本を含むことがあります。削除するまでこの端末に残ります。</p>
+<div id="pronunciation-response-list"></div>
+<label for="pronunciation-response-text">選択した応答のテキスト（確認用）</label><textarea id="pronunciation-response-text" rows="8" readonly></textarea>
+</details>
+</div>
+<small class="field-help">校正では台本と圧縮したVOICEVOX解析情報がGemini APIへ送信されます。検索は既定で無効です。検索を使う場合、検索の実施や回数はGeminiが決め、アプリ側で上限を設定できません。AIの候補は誤る場合があるため、特に専門用語・固有名詞・数字は根拠リンクと音声で確認してください。VOICEVOXを起動しておく必要があります。</small>
+<p class="voicevox-credit">動画のクレジット表記：<strong>VOICEVOX:ナースロボ＿タイプＴ</strong></p>
+<form id="audio-form"><label>外部で作成したWAVを追加<input type="file" id="audio-file" accept=".wav,audio/wav" required></label><button class="secondary small-button">WAVをアップロード</button></form><div id="audio-list"></div>
+<section class="ymm4-export video-export">
+<h3>動画を自動生成</h3>
+<div class="character-tools">
+<h4>共通の立ち絵素材庫</h4>
+<form id="character-asset-form"><label>表情ごとの立ち絵（複数選択可）<input type="file" id="character-asset-files" accept="image/png,image/jpeg,image/webp" multiple required></label><label>表情名（1枚だけ登録するとき・任意）<input type="text" id="character-asset-expression" maxlength="30" placeholder="空欄ならファイル名を表情名にします"></label><button class="secondary small-button">表情素材を登録</button></form>
+<small class="field-help">名前を付けたPNGをまとめて選択すると、ファイル名が表情名になり、すべてのプロジェクトで使えます。同じ表情名の素材は差し替えます。登録した表情名は横動画の台本生成に自動で渡され、[[表情:名前]] タグに使われます。Shortsでは立ち絵を使いません。</small>
+<div id="character-asset-list" class="character-asset-list"></div>
+</div>
+<label>動画に使う音声 WAV<select id="video-audio-select"><option value="">WAVを先に追加してください</option></select></label>
+<button type="button" id="generate-visual-plan" class="secondary small-button">場面・写真候補を作る</button>
+<small id="visual-plan-status" class="field-help">Gemini 4 Hydrogenで写真検索語を作り、キー不要のWikimedia Commonsから写真を検索します。同じ台本の候補再表示や検索語の編集ではGeminiを再呼び出ししません。</small>
+<small class="field-help"><a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a>のCC BY/CC BY-SA/CC0/PD写真を使います。場面ごとに写真を選べます。写真はShortsでは紙風キャンバス、横動画では白いスライド内に配置します。音声・字幕本文は変更しません。</small>
+<div id="visual-plan-list"></div>
+<button type="button" id="render-video" class="primary small-button" disabled>MP4動画を生成</button>
+<small id="video-status" class="field-help">形式別レイアウト・写真・字幕・登録済み立ち絵を合成してMP4を生成します。制作シートがある場合は、字幕・図解指示・タイムコードも使います。BGM・SEのミックスは未対応です。</small>
+<div id="video-list"></div>
+</section>
+<section class="ymm4-export">
+<h3>YMM4向け素材を書き出す</h3>
+<label>字幕タイミングの基準にするWAV<select id="ymm4-audio-select"><option value="">WAVを先に追加してください</option></select></label>
+<button type="button" id="export-ymm4-assets" class="primary small-button" disabled>台本・SRT・WAVをまとめてダウンロード</button>
+<small class="field-help">SRTの時刻は音声長と文字量からの概算です。音声と照らして調整してください。台本読み込みとWAVの両方を使うと音声が重なるため、用途に応じて選んでください。</small>
+</section>
+<section class="ymm4-export experimental-export">
+<h3>実験機能：YMM4プロジェクトを生成</h3>
+<form id="ymm4-experimental-form">
+<label>YMM4テンプレート（.ymmp）<input type="file" id="ymm4-template-file" accept=".ymmp,application/json" required></label>
+<button type="submit" class="secondary small-button">テンプレートから.ymmpを生成</button>
+</form>
+<small class="field-help">YMM4でナースロボ＿タイプＴの音声アイテムを1つ含むプロジェクトを保存して選んでください。テンプレート内の音声アイテムを台本文に置き換えます。時刻・長さは概算で、発音欄も本文のままです。YMM4公式のプロジェクト生成APIではありません。出力後にYMM4で開き、特に漢字・数字の読みを確認してください。</small>
+</section>
+</div>
+</div></div></div>
+<div id="channel-modal" class="modal hidden"><div class="modal-card compact"><div class="modal-top"><div><p class="eyebrow">CHANNEL</p><h2>チャンネルを追加</h2></div><button class="icon-button" id="close-channel">×</button></div><form id="channel-form"><label>チャンネル名<input required id="channel-name" maxlength="120" placeholder="例：科学の小部屋"></label><label>説明<textarea id="channel-description" rows="3"></textarea></label><div class="modal-actions"><button type="button" id="cancel-channel" class="secondary">キャンセル</button><button class="primary">追加する</button></div></form></div></div><div id="toast" class="toast"></div><script src="/static/app.js?v=production-sheet-rendering-1"></script></body></html>
