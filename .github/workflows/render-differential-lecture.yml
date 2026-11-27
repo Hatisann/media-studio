@@ -7,10 +7,15 @@ permissions:
   contents: read
 
 jobs:
-  render:
-    name: Full lecture
+  render-chunks:
+    name: Render part ${{ matrix.part }}
     runs-on: windows-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: [0, 1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
@@ -61,8 +66,60 @@ jobs:
         run: npm ci
         working-directory: remotion
 
-      - name: Render complete lecture
-        run: npm run render:lecture -- --concurrency=1 --overwrite --disallow-parallel-encoding --log=verbose
+      - name: Report available disk space
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name,Free,Used
+
+      - name: Render resumable lecture chunk
+        run: npm run render:lecture:chunk
+        env:
+          CHUNK_INDEX: ${{ matrix.part }}
+          CHUNK_COUNT: 4
+        working-directory: remotion
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lecture-part-${{ matrix.part }}
+          path: |
+            remotion/out/chunks/part-${{ matrix.part }}.ts
+            remotion/out/chunks/part-${{ matrix.part }}.aac
+            remotion/out/chunks/part-${{ matrix.part }}.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  combine:
+    name: Combine and validate
+    needs: render-chunks
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Install Remotion dependencies
+        run: npm ci
+        working-directory: remotion
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lecture-part-*
+          path: remotion/out/chunks
+          merge-multiple: true
+
+      - name: Report available disk space
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name,Free,Used
+
+      - name: Combine and validate lecture
+        run: npm run combine:lecture:chunks
         working-directory: remotion
 
       - uses: actions/upload-artifact@v4
@@ -72,3 +129,4 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+          overwrite: true

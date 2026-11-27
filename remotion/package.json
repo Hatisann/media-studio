@@ -9,14 +9,19 @@
     "render:integer": "remotion render IntegerProblems out/integer-problems.mp4",
     "render:quadratic": "remotion render QuadraticMinimum out/quadratic-minimum.mp4",
     "render:lecture": "remotion render DifferentialLecture out/微分-lecture.mp4 --props ..\\textbooks\\processed\\微分\\スキャン_20261126-2130\\lecture.json",
+    "render:lecture:chunk": "node scripts/render-lecture-chunk.mjs",
+    "combine:lecture:chunks": "node scripts/combine-lecture-chunks.mjs",
+    "test:chunk-plan": "node --test scripts/chunk-plan.test.mjs",
     "prepare:lecture": "python ..\\tools\\prepare_lecture_voice.py",
     "synthesize:lecture": "python ..\\tools\\synthesize_lecture_voice.py",
     "apply:script-diff": "python ..\\tools\\apply_script_agent_diff.py",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.546",
     "@remotion/cli": "4.0.546",
     "@remotion/google-fonts": "4.0.546",
+    "@remotion/renderer": "4.0.546",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "remotion": "4.0.546"

@@ -542,3 +542,29 @@ BGM既定値:
 - 字幕ずれ: 実WAV尺に合わせた意味単位へ再分割します。
 - Remotion型エラー: 専用講義JSONと`lecture-types.ts`の型を確認します。
 - Manim失敗: 数式・範囲・フォント・ローカルパスを確認します。
+
+## 長尺Remotionレンダーの運用メモ
+
+GitHub Actionsで長尺動画をレンダーするときは、次を確認します。
+
+- `--log=verbose`はログ量が非常に多く、GitHub Actionsの画面表示が途中で切り詰められることがあります。`This step has been truncated...`やログ左端の行番号は、レンダー失敗やフレーム数を示すものではありません。調査が終わったらverboseログを外し、通常運用ではログ量を抑えます。
+- 進捗はジョブログ末尾の`Rendered <完了数>/<総数>`で確認し、ログの時刻も合わせて比較します。`delayRender() ... handle was cleared after ...`は待機が解消した記録であり、それだけで停止・進行を判断しません。ジョブ状態も別に確認します。`in_progress`だけではフレームが進んでいる証拠にならないため、複数回の取得でカウンターが動くか確認します。
+- 進捗が長く変わらない場合は、すぐにキャンセルせず、新しいログの時刻とフレーム数、Chromeのクラッシュ・再試行の記録を確認してから再試行を判断します。数行の重複やログ画面の切り詰めだけを停止の根拠にしません。
+- 最終フレームの描画後も、Remotionは音声の前処理・エンコードを行い、その後に成果物をアップロードします。フレーム数が総数に達しただけでは完了ではありません。ジョブが`completed`になり、成果物がアップロードされたことを確認してから納品します。
+- 音声の後処理では、Remotion/FFmpegが一時WAVを`%TEMP%\remotion-*`へ書き出すことがあります。今回のGitHub Actions実行は音声トラック処理中に`No space left on device`（FFmpeg終了コード`-28`）で失敗し、成果物アップロードもスキップされました。一時WAVは約806,400 KiBまで増えていたため、フレーム描画が終わっても一時ディスク容量が足りるとは限りません。再実行前に一時領域の空き容量と中間ファイルの合計を確認し、より大きなディスクを使うか、音声・映像の後処理方法を見直します。原因となった全ファイルまでは特定できていないため、単一WAVだけが容量不足の原因と決めつけません。
+- 長尺レンダーでは`--concurrency=1`と`--disallow-parallel-encoding`がメモリ負荷を抑える選択肢です。並列エンコードを無効にすると速度が落ちる場合があります。`--log=verbose`は診断時だけにします。
+- 4分割を並列レンダーする場合は、同じMP4を単純に分割・連結せず、[Remotionの分散レンダー手順](https://www.remotion.dev/docs/distributed-rendering)に従います。各チャンクは同じ設定でH.264-TSと分離AACを作り、AACシームレス結合を有効にし、最終結合に`combineChunks()`を使います。これにより境界の音声処理をRemotionに任せ、チャンク結合時の再エンコードを避けます。フレーム範囲は実際のComposition尺から計算し、開始・終了が連続し、重複も欠落もないことを検証します。
+- GitHub Actionsでは4チャンクを別々のmatrix job（最大4ワーカー）で処理し、ワーカーごとのRemotion内`concurrency`は1に保ちます。`concurrency`は同一マシン内のブラウザータブ数であり、GitHub Actionsワーカー数ではありません。`fail-fast: false`にして、1チャンク失敗時も他チャンクの成果物を保存します。
+- 成功した各チャンクは個別のActions artifactとして保存し、結合ジョブはそれらをダウンロードしてMP4を作ります。レンダーチャンク失敗時はGitHubの「Re-run failed jobs」、結合だけの失敗時は結合ジョブだけを再実行し、成功済みartifactを再利用します。チャンクartifactの保持期間内に再実行してください。
+- 最新の進捗行は、GitHub CLIと対象リポジトリへの認証があれば、次のようにジョブログから抽出できます。値を対象のrun ID・job ID・リポジトリに置き換えて実行します。これは取得時点のスナップショットです。
+
+```powershell
+$runId = 123456789
+$jobId = 123456789
+$repo = 'OWNER/REPO'
+gh run view $runId --repo $repo --job $jobId --log |
+  Select-String -Pattern 'Rendered \d+/\d+' |
+  Select-Object -Last 1
+```
+
+以前報告されたRemotionの並列エンコード時のChromeクラッシュ（[issue #12840](https://github.com/remotion-dev/remotion/issues/12840)、[fix #12841](https://github.com/remotion-dev/remotion/pull/12841)）は、Remotion 4.0.541に修正が含まれています。現在の依存関係は4.0.546です。停止の原因をこの既知事例と決めつけず、実際のログと使用バージョンを確認します。
