@@ -1,4 +1,4 @@
-name: Render differential lecture parts
+name: Render differential lecture
 
 on:
   workflow_dispatch:
@@ -8,26 +8,9 @@ permissions:
 
 jobs:
   render:
-    name: ${{ matrix.part }}
+    name: Full lecture
     runs-on: windows-latest
     timeout-minutes: 360
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        include:
-          - part: part1
-            frames: "0-32762"
-            file: part1.mp4
-          - part: part2
-            frames: "32763-65525"
-            file: part2.mp4
-          - part: part3
-            frames: "65526-98288"
-            file: part3.mp4
-          - part: part4
-            frames: "98289-131050"
-            file: part4.mp4
 
     steps:
       - uses: actions/checkout@v4
@@ -72,14 +55,14 @@ jobs:
         run: Copy-Item -LiteralPath '..\FutureJuice.mp3' -Destination 'public\FutureJuice.mp3' -Force
         working-directory: remotion
 
-      - name: Render ${{ matrix.part }}
-        run: npm run render:lecture -- --frames="${{ matrix.frames }}" --output="out/${{ matrix.file }}" --concurrency=2 --overwrite
+      - name: Render complete lecture
+        run: npm run render:lecture -- --concurrency=4 --overwrite
         working-directory: remotion
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.file }}
-          path: remotion/out/${{ matrix.file }}
+          name: 微分-lecture.mp4
+          path: remotion/out/微分-lecture.mp4
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
