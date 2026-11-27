@@ -38,6 +38,15 @@ export type FlowNode = {
   method_id?: string;
 };
 
+export type BackgroundMusicSettings = {
+  file: string;
+  volume: number;
+  loop_duration_seconds?: number;
+  fade_in_seconds?: number;
+  fade_out_seconds?: number;
+  loop?: boolean;
+};
+
 export type LectureSceneKind =
   | 'title'
   | 'prerequisite'
@@ -126,13 +135,7 @@ export type LectureData = {
     height: 1080;
     fps: 30;
     duration_seconds?: number;
-    bgm?: {
-      file: string;
-      volume: number;
-      fade_in_seconds?: number;
-      fade_out_seconds?: number;
-      loop?: boolean;
-    };
+    bgm?: BackgroundMusicSettings;
     scenes: LectureScene[];
   };
 };

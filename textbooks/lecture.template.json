@@ -1,0 +1,268 @@
+{
+  "status": "structured",
+  "title": "講義タイトル",
+  "unit": "単元名",
+  "summary": "基礎汎用から応用へ、判断規則で解法を選ぶ",
+  "target_level": "東大受験レベル",
+  "prerequisites": [
+    {
+      "id": "prerequisite-1",
+      "title": "前提知識1",
+      "description": "この講義で使う基礎概念",
+      "overview_video_url": "概要欄に登録する動画URL"
+    }
+  ],
+  "normalization_notes": [
+    {
+      "source_name": "教材独自名称",
+      "general_name": "一般的な数学用語",
+      "reason": "教材本文と周辺ページから意味を確認できた根拠",
+      "source_pages": [
+        1
+      ],
+      "confidence": "certain"
+    }
+  ],
+  "sections": [
+    {
+      "type": "base",
+      "title": "基礎汎用",
+      "methods": [
+        {
+          "id": "base-method-1",
+          "title": "基礎汎用手法",
+          "recognition": "問題文から手法を選ぶ判断条件",
+          "procedure": [
+            "手順1",
+            "手順2",
+            "手順3"
+          ],
+          "caution": [
+            "よくある誤り"
+          ],
+          "example_ids": [
+            "base-example-1"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "title": "応用",
+      "methods": [
+        {
+          "id": "application-method-1",
+          "title": "応用",
+          "recognition": "基礎汎用だけでは解けない条件",
+          "procedure": [
+            "応用手順1",
+            "応用手順2"
+          ],
+          "caution": [
+            "適用範囲"
+          ],
+          "example_ids": [
+            "application-example-1"
+          ]
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "base-example-1",
+      "title": "基礎汎用例題",
+      "problem": [
+        "問題文"
+      ],
+      "method_ids": [
+        "base-method-1"
+      ],
+      "steps": [
+        "判断",
+        "計算",
+        "結論"
+      ],
+      "answer": "答え",
+      "source_pages": [
+        2
+      ],
+      "problem_source": {
+        "type": "past_paper",
+        "source_label": "東大理系・2009"
+      }
+    },
+    {
+      "id": "application-example-1",
+      "title": "応用例題",
+      "problem": [
+        "応用問題文"
+      ],
+      "method_ids": [
+        "application-method-1"
+      ],
+      "steps": [
+        "判断",
+        "補助操作",
+        "結論"
+      ],
+      "answer": "答え",
+      "source_pages": [
+        3
+      ],
+      "problem_source": {
+        "type": "similar",
+        "creation_basis": "教材の手法と本動画の判断フローを基に作成した類題"
+      }
+    }
+  ],
+  "flowchart": [
+    {
+      "id": "node-1",
+      "question": "問題文にどの条件があるか",
+      "yes": "基礎汎用手法へ",
+      "no": "応用手法へ",
+      "method_id": "base-method-1"
+    }
+  ],
+  "remotion": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "bgm": {
+      "file": "FutureJuice.mp3",
+      "volume": 0.12,
+      "loop_duration_seconds": 104.220708,
+      "fade_in_seconds": 2,
+      "fade_out_seconds": 3,
+      "loop": true
+    },
+    "scenes": [
+      {
+        "kind": "title",
+        "title": "講義タイトル",
+        "body": [
+          "基本手技編 → 応用手法編",
+          "教材の項目を反復的に解説"
+        ],
+        "narration": "導入ナレーション"
+      },
+      {
+        "kind": "prerequisite",
+        "title": "この講義を見る前に必要な前提知識",
+        "body": [
+          "前提知識1"
+        ],
+        "narration": "この講義を理解するために必要な前提知識を確認します。わからない項目は、概要欄の解説動画を参照してください。",
+        "layout": "textbook",
+        "subtitle": [
+          "この講義を理解する前に必要な知識があります。",
+          "わからない項目は概要欄の解説動画へ。"
+        ]
+      },
+      {
+        "kind": "base-explanation",
+        "title": "基礎汎用解説",
+        "body": [
+          "基礎汎用手法"
+        ],
+        "narration": "基礎汎用の説明"
+      },
+      {
+        "kind": "base-example",
+        "title": "基礎汎用例題",
+        "body": [
+          "問題文"
+        ],
+        "example_id": "base-example-1",
+        "narration": "基礎汎用例題の解説",
+        "layout": "split",
+        "subtitle": [
+          "基礎汎用例題です。",
+          "問題文から手法を選びます。"
+        ],
+        "diagram": {
+          "kind": "coordinate",
+          "title": "座標平面",
+          "equations": [
+            "y = f(x)",
+            "重要な点を確認"
+          ]
+        },
+        "manim": {
+          "kind": "graph",
+          "title": "関数グラフ",
+          "equations": [
+            "y = x^2"
+          ],
+          "x_range": [
+            -6,
+            6
+          ],
+          "y_range": [
+            -2,
+            10
+          ],
+          "points": [
+            {
+              "x": 0,
+              "y": 0,
+              "label": "原点"
+            },
+            {
+              "x": 2,
+              "y": 4,
+              "label": "(2, 4)"
+            }
+          ],
+          "scene_name": "LectureScene6",
+          "file": "manim/006-LectureScene6.mp4"
+        }
+      },
+      {
+        "kind": "base-summary",
+        "title": "基礎汎用の手法まとめ",
+        "body": [
+          "基本手技編の判断と計算を確認",
+          "次は応用手法へ進む"
+        ],
+        "narration": "基本手技編のまとめ"
+      },
+      {
+        "kind": "application-explanation",
+        "title": "応用解説",
+        "body": [
+          "応用手法"
+        ],
+        "narration": "応用の説明"
+      },
+      {
+        "kind": "application-example",
+        "title": "応用例題",
+        "body": [
+          "応用問題文"
+        ],
+        "example_id": "application-example-1",
+        "narration": "応用例題の解説"
+      },
+      {
+        "kind": "application-summary",
+        "title": "応用の手法まとめ",
+        "body": [
+          "判断 → 手法 → 計算 → 結論",
+          "基礎汎用と応用を分けて確認する"
+        ],
+        "narration": "応用手法編のまとめ"
+      },
+      {
+        "kind": "ending",
+        "title": "まとめ",
+        "body": [
+          "基本手技編と応用手法編を振り返る",
+          "次の学習へ進む"
+        ],
+        "narration": "動画エンディング"
+      }
+    ]
+  }
+}

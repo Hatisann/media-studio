@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "status",
+    "title",
+    "unit",
+    "sections",
+    "examples",
+    "flowchart",
+    "remotion"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["structured"]
+    },
+    "title": {"type": "string"},
+    "unit": {"type": "string"},
+    "summary": {"type": "string"},
+    "target_level": {"type": "string"},
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "description"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "overview_video_url": {"type": "string"}
+        }
+      }
+    },
+    "normalization_notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_name", "general_name", "reason", "source_pages"],
+        "properties": {
+          "source_name": {"type": "string"},
+          "general_name": {"type": "string"},
+          "reason": {"type": "string"},
+          "source_pages": {"type": "array", "items": {"type": "integer"}},
+          "confidence": {"type": "string", "enum": ["certain", "conditional", "needs_review"]}
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "title", "methods"],
+        "properties": {
+          "type": {"type": "string",           "enum": ["base", "application", "summary"]},
+          "title": {"type": "string"},
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title", "recognition", "procedure", "caution", "example_ids"],
+              "properties": {
+                "id": {"type": "string"},
+                "title": {"type": "string"},
+                "recognition": {"type": "string"},
+                "procedure": {"type": "array", "items": {"type": "string"}},
+                "caution": {"type": "array", "items": {"type": "string"}},
+                "example_ids": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "problem", "method_ids", "steps", "answer", "source_pages"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "problem": {"type": "array", "items": {"type": "string"}},
+          "method_ids": {"type": "array", "items": {"type": "string"}},
+          "steps": {"type": "array", "items": {"type": "string"}},
+          "answer": {"type": "string"},
+          "source_pages": {"type": "array", "items": {"type": "integer"}},
+          "problem_source": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {"type": "string", "enum": ["past_paper", "similar"]},
+              "source_label": {"type": "string", "pattern": "^.+・[0-9]{4}$"},
+              "creation_basis": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "flowchart": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question", "yes", "no"],
+        "properties": {
+          "id": {"type": "string"},
+          "question": {"type": "string"},
+          "yes": {"type": "string"},
+          "no": {"type": "string"},
+          "method_id": {"type": "string"}
+        }
+      }
+    },
+    "remotion": {
+      "type": "object",
+      "required": ["width", "height", "fps", "scenes"],
+      "properties": {
+        "width": {"type": "integer", "const": 1920},
+        "height": {"type": "integer", "const": 1080},
+        "fps": {"type": "integer", "const": 30},
+        "duration_seconds": {"type": "number", "minimum": 1},
+        "bgm": {
+          "type": "object",
+          "required": ["file", "volume"],
+          "properties": {
+            "file": {"type": "string"},
+            "volume": {"type": "number", "minimum": 0, "maximum": 1},
+            "loop_duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+            "fade_in_seconds": {"type": "number", "minimum": 0},
+            "fade_out_seconds": {"type": "number", "minimum": 0},
+            "loop": {"type": "boolean"}
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "title", "body"],
+            "properties": {
+              "kind": {"type": "string", "enum": ["title", "prerequisite", "base-explanation", "base-example", "base-summary", "application-explanation", "application-example", "application-summary", "ending", "section", "method", "flowchart", "example", "diagram", "summary"]},
+              "title": {"type": "string"},
+              "body": {"type": "array", "items": {"type": "string"}},
+              "narration": {"type": "string"},
+              "reading_text": {"type": "string"},
+              "subtitle": {"type": "array", "items": {"type": "string"}},
+              "layout": {"type": "string", "enum": ["textbook", "graph", "split", "focus"]},
+              "manim": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "file": {"type": "string"},
+                  "scene_name": {"type": "string"},
+                  "kind": {"type": "string", "enum": ["axes", "graph", "mapping", "proof", "formula", "table"]},
+                  "equations": {"type": "array", "items": {"type": "string"}},
+                  "x_range": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {"type": "number"}
+                  },
+                  "y_range": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {"type": "number"}
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["x", "y", "label"],
+                      "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  },
+                  "vectors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["x", "y"],
+                      "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  },
+                  "arrows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["from", "to"],
+                      "properties": {
+                        "from": {"type": "string"},
+                        "to": {"type": "string"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  }
+                }
+              },
+              "diagram": {
+                "type": "object",
+                "properties": {
+                  "kind": {"type": "string", "enum": ["graph", "coordinate", "arrow", "mapping", "table", "formula"]},
+                  "title": {"type": "string"},
+                  "equations": {"type": "array", "items": {"type": "string"}},
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["x", "y", "label"],
+                      "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  },
+                  "arrows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["from", "to"],
+                      "properties": {
+                        "from": {"type": "string"},
+                        "to": {"type": "string"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {"type": "array", "items": {"type": "string"}}
+                  }
+                }
+              },
+              "duration_seconds": {"type": "number", "minimum": 1},
+              "voicevox": {
+                "type": "object",
+                "required": ["audio_file", "duration_seconds", "speaker_id", "speed_scale"],
+                "properties": {
+                  "audio_file": {"type": "string"},
+                  "duration_seconds": {"type": "number", "minimum": 0},
+                  "speaker_id": {"type": "integer"},
+                  "speed_scale": {"type": "number", "minimum": 0.5, "maximum": 2}
+                }
+              },
+              "method_id": {"type": "string"},
+              "example_id": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

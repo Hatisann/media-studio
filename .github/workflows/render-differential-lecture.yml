@@ -28,9 +28,6 @@ jobs:
           if (-not (Test-Path -LiteralPath $lecturePath)) {
             throw "Required lecture data is missing from this ref: $lecturePath"
           }
-          if (-not (Test-Path -LiteralPath 'FutureJuice.mp3')) {
-            throw 'Required BGM file is missing from this ref: FutureJuice.mp3'
-          }
           $lecture = Get-Content -LiteralPath $lecturePath -Raw | ConvertFrom-Json
           $missing = @(
             $lecture.remotion.scenes |
@@ -46,13 +43,22 @@ jobs:
             throw "VOICEVOX audio files are missing from this ref: $($missing -join ', ')"
           }
 
-      - name: Install Remotion dependencies
-        run: npm ci
+      - name: Download BGM from official source
+        shell: pwsh
+        run: |
+          $path = 'public\FutureJuice.mp3'
+          curl.exe --fail --location --silent --show-error --output $path 'https://fai-music.com/api/download/018/FutureJuice.mp3'
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not download FutureJuice from the official source.'
+          }
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne '048b8fb0a8a0584a759a63d8823ce27e3a326b8f9bb258cafd1b0f92a26f8ce0') {
+            throw "Unexpected FutureJuice file hash: $hash"
+          }
         working-directory: remotion
 
-      - name: Copy BGM into Remotion public assets
-        shell: pwsh
-        run: Copy-Item -LiteralPath '..\FutureJuice.mp3' -Destination 'public\FutureJuice.mp3' -Force
+      - name: Install Remotion dependencies
+        run: npm ci
         working-directory: remotion
 
       - name: Render complete lecture

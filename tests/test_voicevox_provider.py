@@ -120,14 +120,67 @@ def test_analyze_pronunciation_returns_voicevox_mora_and_accent():
 
 
 def test_long_script_splits_and_wav_parts_are_joined_with_pause():
-    script = "あ" * 250 + "。次の文。"
+    script = "あ" * 200 + "。次の文。"
     utterances = _split_utterances(script)
     assert all(len(text) <= 200 for text in utterances)
     assert "".join(utterances) == script
+    assert not utterances[1].startswith("。")
+
+    multiline = _split_utterances("あ" * 150 + "\n" + "い" * 50 + "。次")
+    assert all(len(text) <= 200 for text in multiline)
+    assert not multiline[1].startswith("。")
 
     merged = _join_wav_files([make_wav(), make_wav()])
     with wave.open(io.BytesIO(merged), "rb") as wav:
         assert wav.getframerate() == 24000
+        assert wav.getnframes() == 40 + int(24000 * 0.18)
+
+
+def test_synthesize_script_with_settings_splits_long_text_and_preserves_settings():
+    responses = []
+    for _ in range(2):
+        responses.extend(
+            [
+                io.BytesIO(json.dumps({"accent_phrases": []}).encode()),
+                io.BytesIO(make_wav()),
+            ]
+        )
+    text = "あ" * 250
+    with patch("app.providers.voicevox.urlopen", side_effect=responses) as urlopen:
+        result = VoiceVoxProvider("http://127.0.0.1:50021").synthesize_script_with_settings(
+            text,
+            47,
+            speed_scale=1.3,
+            pitch_scale=-0.04,
+            intonation_scale=1.68,
+            volume_scale=1.0,
+        )
+
+    spoken_texts = [
+        parse_qs(urlparse(call.args[0].full_url).query)["text"][0]
+        for call in urlopen.call_args_list
+        if urlparse(call.args[0].full_url).path == "/audio_query"
+    ]
+    assert "".join(spoken_texts) == text
+    assert all(len(part) <= 200 for part in spoken_texts)
+    synthesis_requests = [
+        call.args[0]
+        for call in urlopen.call_args_list
+        if urlparse(call.args[0].full_url).path == "/synthesis"
+    ]
+    assert len(synthesis_requests) == 2
+    assert all(
+        json.loads(request.data)
+        == {
+            "accent_phrases": [],
+            "speedScale": 1.3,
+            "pitchScale": -0.04,
+            "intonationScale": 1.68,
+            "volumeScale": 1.0,
+        }
+        for request in synthesis_requests
+    )
+    with wave.open(io.BytesIO(result), "rb") as wav:
         assert wav.getnframes() == 40 + int(24000 * 0.18)
 
 

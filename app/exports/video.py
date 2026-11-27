@@ -1,8 +1,11 @@
+import hashlib
 import random
 import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -50,6 +53,83 @@ SERIF_FONT_CANDIDATES = (
     Path("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc"),
     *FONT_CANDIDATES,
 )
+BGM_PATH = Path(__file__).resolve().parents[1] / "assets" / "FutureJuice.mp3"
+BGM_DOWNLOAD_URL = "https://fai-music.com/api/download/018/FutureJuice.mp3"
+BGM_SHA256 = "048b8fb0a8a0584a759a63d8823ce27e3a326b8f9bb258cafd1b0f92a26f8ce0"
+BGM_LOOP_DURATION_SECONDS = 104.220708
+BGM_VOLUME = 0.12
+BGM_FADE_IN_SECONDS = 2.0
+BGM_FADE_OUT_SECONDS = 3.0
+
+
+def _resolve_bgm_path() -> Path:
+    if BGM_PATH.is_file():
+        return BGM_PATH
+
+    cache_dir = Path(tempfile.gettempdir()) / "ai-media-studio"
+    cache_path = cache_dir / "FutureJuice.mp3"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    if cache_path.is_file():
+        digest = hashlib.sha256(cache_path.read_bytes()).hexdigest()
+        if digest == BGM_SHA256:
+            return cache_path
+
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            prefix="FutureJuice-",
+            suffix=".mp3",
+            dir=cache_dir,
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            with urllib.request.urlopen(BGM_DOWNLOAD_URL, timeout=60) as response:
+                shutil.copyfileobj(response, temporary_file)
+
+        digest = hashlib.sha256(temporary_path.read_bytes()).hexdigest()
+        if digest != BGM_SHA256:
+            raise RuntimeError(
+                f"公式BGMのSHA-256が一致しません: expected {BGM_SHA256}, got {digest}"
+            )
+        temporary_path.replace(cache_path)
+        return cache_path
+    except (OSError, urllib.error.URLError) as exc:
+        raise RuntimeError(
+            "BGMが見つからず、公式配布元からも取得できませんでした"
+        ) from exc
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
+
+
+def _build_bgm_volume_filter(duration: float) -> str:
+    loop_phase = f"mod(t\\,{BGM_LOOP_DURATION_SECONDS:.6f})"
+    fade_in = f"min(1\\,{loop_phase}/{BGM_FADE_IN_SECONDS:.3f})"
+    fade_out = (
+        f"min(1\\,({BGM_LOOP_DURATION_SECONDS:.6f}-{loop_phase})"
+        f"/{BGM_FADE_OUT_SECONDS:.3f})"
+    )
+    ending_fade = (
+        f"min(1\\,max(0\\,({duration:.6f}-t)/{BGM_FADE_OUT_SECONDS:.3f}))"
+    )
+    return (
+        f"volume='{BGM_VOLUME:.2f}*min({fade_in}\\,"
+        f"min({fade_out}\\,{ending_fade}))':eval=frame"
+    )
+
+
+def _build_bgm_audio_filters(
+    audio_input: int,
+    bgm_input: int,
+    duration: float,
+) -> str:
+    return (
+        f"[{bgm_input}:a:0]asetpts=PTS-STARTPTS,"
+        f"{_build_bgm_volume_filter(duration)},"
+        f"atrim=duration={duration:.6f}[bgm];"
+        f"[{audio_input}:a:0][bgm]"
+        "amix=inputs=2:duration=first:dropout_transition=0:normalize=0[audio_out]"
+    )
 
 
 def _font(size: int, style: str = "body") -> ImageFont.FreeTypeFont:
@@ -1134,6 +1214,7 @@ def _render_video_with_clips(
     caption_items: list[tuple[str, int]],
     duration: float,
     ffmpeg: str,
+    bgm_path: Path,
     expression_by_segment: dict[int, str],
     character_assets: dict[str, Path],
     default_character: Path | None,
@@ -1244,6 +1325,8 @@ def _render_video_with_clips(
 
         audio_input = input_count
         input_args.extend(["-i", str(audio_path)])
+        bgm_input = audio_input + 1
+        input_args.extend(["-stream_loop", "-1", "-i", str(bgm_path)])
         filter_parts: list[str] = []
         background_labels: dict[int, list[str]] = {}
         for segment_index, caption_indices in captions_by_segment.items():
@@ -1294,6 +1377,9 @@ def _render_video_with_clips(
             "".join(output_labels)
             + f"concat=n={len(output_labels)}:v=1:a=0[video_out]"
         )
+        filter_parts.append(
+            _build_bgm_audio_filters(audio_input, bgm_input, duration)
+        )
         result = subprocess.run(
             [
                 ffmpeg,
@@ -1307,7 +1393,7 @@ def _render_video_with_clips(
                 "-map",
                 "[video_out]",
                 "-map",
-                f"{audio_input}:a:0",
+                "[audio_out]",
                 "-c:v",
                 "libx264",
                 "-preset",
@@ -1394,6 +1480,7 @@ def render_video(
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise RuntimeError("FFmpegが見つかりません。FFmpegをインストールしてPATHに追加してください")
+    bgm_path = _resolve_bgm_path()
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     available_characters = character_assets or {}
@@ -1413,6 +1500,7 @@ def render_video(
             caption_items,
             duration,
             ffmpeg,
+            bgm_path,
             expression_by_segment,
             available_characters,
             default_character,
@@ -1475,10 +1563,16 @@ def render_video(
                 str(concat_path),
                 "-i",
                 str(audio_path),
+                "-stream_loop",
+                "-1",
+                "-i",
+                str(bgm_path),
+                "-filter_complex",
+                _build_bgm_audio_filters(1, 2, duration),
                 "-map",
                 "0:v:0",
                 "-map",
-                "1:a:0",
+                "[audio_out]",
                 "-c:v",
                 "libx264",
                 "-preset",

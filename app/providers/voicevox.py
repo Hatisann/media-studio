@@ -74,6 +74,31 @@ class VoiceVoxProvider:
             raise VoiceVoxError("VOICEVOXから音声が返されませんでした")
         return wav_data
 
+    def synthesize_with_settings(
+        self,
+        text: str,
+        speaker_id: int,
+        *,
+        speed_scale: float = SPEECH_RATE,
+        pitch_scale: float = PITCH_SCALE,
+        intonation_scale: float = INTONATION_SCALE,
+        volume_scale: float = VOLUME_SCALE,
+    ) -> bytes:
+        query = self._create_audio_query(text, speaker_id)
+        query["speedScale"] = speed_scale
+        query["pitchScale"] = pitch_scale
+        query["intonationScale"] = intonation_scale
+        query["volumeScale"] = volume_scale
+        wav_data = self._request(
+            "POST",
+            f"/synthesis?{urlencode({'speaker': speaker_id})}",
+            query,
+            raw_response=True,
+        )
+        if not isinstance(wav_data, bytes) or not wav_data:
+            raise VoiceVoxError("VOICEVOXから音声が返されませんでした")
+        return wav_data
+
     def analyze_pronunciation(
         self,
         text: str,
@@ -112,12 +137,38 @@ class VoiceVoxProvider:
         speaker_id: int,
         speed_scale: float = SPEECH_RATE,
     ) -> bytes:
+        return self.synthesize_script_with_settings(
+            text,
+            speaker_id,
+            speed_scale=speed_scale,
+            pitch_scale=PITCH_SCALE,
+            intonation_scale=INTONATION_SCALE,
+            volume_scale=VOLUME_SCALE,
+        )
+
+    def synthesize_script_with_settings(
+        self,
+        text: str,
+        speaker_id: int,
+        *,
+        speed_scale: float = SPEECH_RATE,
+        pitch_scale: float = PITCH_SCALE,
+        intonation_scale: float = INTONATION_SCALE,
+        volume_scale: float = VOLUME_SCALE,
+    ) -> bytes:
         utterances = _split_utterances(strip_nonspoken_markers(text))
         if not utterances:
             raise VoiceVoxError("音声にする台本を入力してください")
 
         wav_parts = [
-            self.synthesize(utterance, speaker_id, speed_scale)
+            self.synthesize_with_settings(
+                utterance,
+                speaker_id,
+                speed_scale=speed_scale,
+                pitch_scale=pitch_scale,
+                intonation_scale=intonation_scale,
+                volume_scale=volume_scale,
+            )
             for utterance in utterances
         ]
         if len(wav_parts) == 1:
@@ -183,7 +234,14 @@ def _split_utterances(text: str) -> list[str]:
                     for mark in ("。", "！", "？", "!", "?", "、", " ")
                 )
                 if boundary > 0:
-                    split_at = boundary + 1
+                    split_at = min(boundary + 1, available)
+            if (
+                split_at == available
+                and split_at > 1
+                and split_at < len(remaining)
+                and remaining[split_at] in "。、，,！？!? "
+            ):
+                split_at -= 1
             current = f"{current}{remaining[:split_at]}"
             remaining = remaining[split_at:].lstrip()
             if len(current) >= MAX_UTTERANCE_LENGTH or remaining:

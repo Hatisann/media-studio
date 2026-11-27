@@ -3,6 +3,7 @@ import {AbsoluteFill, Composition, Sequence, useCurrentFrame, useVideoConfig} fr
 import {COLORS, FONT_FAMILY, FPS, HEIGHT, WIDTH} from './theme';
 import {EXAMPLES} from './content';
 import {QuadraticVideo} from './quadratic';
+import {BackgroundMusic} from './components';
 import {
   calculateLectureMetadata,
   DEFAULT_LECTURE,
@@ -49,6 +50,7 @@ export const IntegerProblems: React.FC = () => {
           {segment.element}
         </Sequence>
       ))}
+      <BackgroundMusic />
       <div
         style={{
           position: 'absolute',
@@ -75,6 +77,13 @@ export const IntegerProblems: React.FC = () => {
   );
 };
 
+const QuadraticMinimumWithMusic: React.FC = () => (
+  <>
+    <QuadraticVideo />
+    <BackgroundMusic />
+  </>
+);
+
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition
@@ -87,7 +96,7 @@ export const RemotionRoot: React.FC = () => (
     />
     <Composition
       id="QuadraticMinimum"
-      component={QuadraticVideo}
+      component={QuadraticMinimumWithMusic}
       durationInFrames={1800}
       fps={FPS}
       width={WIDTH}

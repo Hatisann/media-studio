@@ -280,9 +280,12 @@ def test_expression_directives_are_nonspoken_and_follow_segments():
 def test_video_renderer_selects_character_image_for_each_expression(tmp_path, monkeypatch):
     audio_path = tmp_path / "voice.wav"
     audio_path.write_bytes(make_wav())
+    bgm_path = tmp_path / "FutureJuice.mp3"
+    bgm_path.write_bytes(b"test-bgm")
     normal = tmp_path / "normal.png"
     smile = tmp_path / "smile.png"
     rendered_characters = []
+    ffmpeg_args = []
 
     def fake_render_card(*args, **kwargs):
         rendered_characters.append(args[-1])
@@ -293,10 +296,12 @@ def test_video_renderer_selects_character_image_for_each_expression(tmp_path, mo
 
         from pathlib import Path
 
+        ffmpeg_args.extend(args)
         Path(args[-1]).write_bytes(b"mp4")
         return SimpleNamespace(returncode=0, stderr="")
 
     monkeypatch.setattr(video.shutil, "which", lambda _: "ffmpeg")
+    monkeypatch.setattr(video, "_resolve_bgm_path", lambda: bgm_path)
     monkeypatch.setattr(video, "_render_card", fake_render_card)
     monkeypatch.setattr(video.subprocess, "run", fake_run)
 
@@ -310,6 +315,50 @@ def test_video_renderer_selects_character_image_for_each_expression(tmp_path, mo
     )
 
     assert rendered_characters == [normal, smile]
+    assert str(bgm_path) in ffmpeg_args
+    audio_filter = ffmpeg_args[ffmpeg_args.index("-filter_complex") + 1]
+    assert "amix=inputs=2" in audio_filter
+    assert "mod(t\\,104.220708)" in audio_filter
+
+
+def test_video_renderer_mixes_bgm_when_visual_clips_are_used(tmp_path, monkeypatch):
+    audio_path = tmp_path / "voice.wav"
+    audio_path.write_bytes(make_wav())
+    clip_path = tmp_path / "clip.mp4"
+    clip_path.write_bytes(b"clip")
+    bgm_path = tmp_path / "FutureJuice.mp3"
+    bgm_path.write_bytes(b"test-bgm")
+    ffmpeg_args = []
+
+    def fake_render_overlay(path, *args, **kwargs):
+        path.write_bytes(b"overlay")
+
+    def fake_run(args, **kwargs):
+        from types import SimpleNamespace
+
+        from pathlib import Path
+
+        ffmpeg_args.extend(args)
+        Path(args[-1]).write_bytes(b"mp4")
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(video.shutil, "which", lambda _: "ffmpeg")
+    monkeypatch.setattr(video, "_resolve_bgm_path", lambda: bgm_path)
+    monkeypatch.setattr(video, "_render_video_overlay", fake_render_overlay)
+    monkeypatch.setattr(video.subprocess, "run", fake_run)
+
+    video.render_video(
+        "こんにちは。",
+        audio_path,
+        "テスト",
+        "long",
+        tmp_path / "output.mp4",
+        visual_scenes={0: video.VisualCue(None, (), video_path=clip_path)},
+    )
+
+    assert str(bgm_path) in ffmpeg_args
+    audio_filter = ffmpeg_args[ffmpeg_args.index("-filter_complex") + 1]
+    assert "[2:a:0][bgm]amix=inputs=2" in audio_filter
 
 
 def test_short_layout_uses_top_caption_and_paper_canvas(tmp_path):

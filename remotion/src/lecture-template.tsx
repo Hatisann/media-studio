@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {Reveal, SceneFrame} from './components';
+import {BackgroundMusic, Reveal, SceneFrame} from './components';
 import {
   LectureData,
   LectureExample,
@@ -82,6 +82,14 @@ export const DEFAULT_LECTURE: LectureData = {
     height: HEIGHT,
     fps: FPS,
     duration_seconds: 60,
+    bgm: {
+      file: 'FutureJuice.mp3',
+      volume: 0.12,
+      loop_duration_seconds: 104.220708,
+      fade_in_seconds: 2,
+      fade_out_seconds: 3,
+      loop: true,
+    },
     scenes: [
       {
         kind: 'title',
@@ -1054,13 +1062,7 @@ export const LectureTemplate: React.FC<LectureData> = (lecture) => {
         height: lecture.remotion.height || HEIGHT,
       }}
     >
-      {lecture.remotion.bgm?.file ? (
-        <Audio
-          src={staticFile(lecture.remotion.bgm.file)}
-          volume={lecture.remotion.bgm.volume ?? 0.12}
-          loop={lecture.remotion.bgm.loop ?? true}
-        />
-      ) : null}
+      <BackgroundMusic settings={lecture.remotion.bgm} />
       {scenes.map((scene, index) => {
         const sceneFrames = frames[index] || 1;
         const from = start;
