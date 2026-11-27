@@ -62,7 +62,7 @@ jobs:
         working-directory: remotion
 
       - name: Render complete lecture
-        run: npm run render:lecture -- --concurrency=1 --overwrite
+        run: npm run render:lecture -- --concurrency=1 --overwrite --disallow-parallel-encoding --log=verbose
         working-directory: remotion
 
       - uses: actions/upload-artifact@v4
