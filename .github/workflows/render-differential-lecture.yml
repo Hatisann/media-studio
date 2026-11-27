@@ -1,0 +1,85 @@
+name: Render differential lecture parts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - part: part1
+            frames: "0-32762"
+            file: part1.mp4
+          - part: part2
+            frames: "32763-65525"
+            file: part2.mp4
+          - part: part3
+            frames: "65526-98288"
+            file: part3.mp4
+          - part: part4
+            frames: "98289-131050"
+            file: part4.mp4
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: remotion/package-lock.json
+
+      - name: Validate render inputs
+        shell: pwsh
+        run: |
+          $lecturePath = 'textbooks\processed\微分\スキャン_20261126-2130\lecture.json'
+          if (-not (Test-Path -LiteralPath $lecturePath)) {
+            throw "Required lecture data is missing from this ref: $lecturePath"
+          }
+          if (-not (Test-Path -LiteralPath 'FutureJuice.mp3')) {
+            throw 'Required BGM file is missing from this ref: FutureJuice.mp3'
+          }
+          $lecture = Get-Content -LiteralPath $lecturePath -Raw | ConvertFrom-Json
+          $missing = @(
+            $lecture.remotion.scenes |
+              ForEach-Object { $_.voicevox.audio_file } |
+              Where-Object { $_ } |
+              ForEach-Object {
+                if (-not (Test-Path -LiteralPath (Join-Path 'remotion\public' $_))) {
+                  $_
+                }
+              }
+          )
+          if ($missing.Count -gt 0) {
+            throw "VOICEVOX audio files are missing from this ref: $($missing -join ', ')"
+          }
+
+      - name: Install Remotion dependencies
+        run: npm ci
+        working-directory: remotion
+
+      - name: Copy BGM into Remotion public assets
+        shell: pwsh
+        run: Copy-Item -LiteralPath '..\FutureJuice.mp3' -Destination 'public\FutureJuice.mp3' -Force
+        working-directory: remotion
+
+      - name: Render ${{ matrix.part }}
+        run: npm run render:lecture -- --frames="${{ matrix.frames }}" --output="out/${{ matrix.file }}" --concurrency=2 --overwrite
+        working-directory: remotion
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: remotion/out/${{ matrix.file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
