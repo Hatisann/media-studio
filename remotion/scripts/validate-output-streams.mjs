@@ -5,6 +5,7 @@ export const validateOutputStreams = ({
   width,
   height,
   sampleRate,
+  chunkCount,
 }) => {
   const video = streams.find(({codec_type}) => codec_type === 'video');
   const audio = streams.find(({codec_type}) => codec_type === 'audio');
@@ -15,7 +16,7 @@ export const validateOutputStreams = ({
       ? Number(videoFrameRate[0]) / Number(videoFrameRate[1])
       : Number.NaN;
   const audioDuration = Number(audio?.duration);
-  const audioPaddingLimitSeconds = (2 * 1024) / sampleRate;
+  const audioPaddingLimitSeconds = (chunkCount * 1024) / sampleRate;
   const expectedDuration = totalFrames / fps;
 
   if (

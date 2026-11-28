@@ -137,6 +137,7 @@ const verifiedStreams = validateOutputStreams({
   width: firstMetadata.width,
   height: firstMetadata.height,
   sampleRate: firstMetadata.sampleRate,
+  chunkCount,
 });
 
 console.log(

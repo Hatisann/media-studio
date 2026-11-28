@@ -8,6 +8,7 @@ const expected = {
   width: 1920,
   height: 1080,
   sampleRate: 48000,
+  chunkCount: 4,
 };
 
 const validStreams = (videoFrames = '154505', audioDuration = '5150.208') => [
@@ -29,6 +30,16 @@ test('validates exact video frames while allowing AAC packet padding', () => {
   });
 
   assert.equal(result.videoFrames, expected.totalFrames);
+});
+
+test('allows AAC padding accumulated across independently rendered chunks', () => {
+  const result = validateOutputStreams({
+    ...expected,
+    totalFrames: 400373,
+    streams: validStreams('400373', '13345.813'),
+  });
+
+  assert.equal(result.audioDuration, 13345.813);
 });
 
 test('rejects video streams with missing or extra frames', () => {
