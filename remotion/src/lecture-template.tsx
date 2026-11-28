@@ -516,10 +516,31 @@ const SectionScene: React.FC<{lecture: LectureData; scene: LectureScene}> = ({
         : section?.type === 'application'
           ? '応用'
           : 'まとめ';
+  const methods = section?.methods.length
+    ? section.methods
+    : scene.body.map((body) => ({
+        id: body,
+        title: body,
+        recognition: '',
+        procedure: [],
+        caution: [],
+        example_ids: [],
+      }));
+  const methodCardHeight = methods.length > 8
+    ? 105
+    : methods.length > 6
+      ? 125
+      : 145;
+  const methodTitleSize = methods.length > 8
+    ? 24
+    : methods.length > 6
+      ? 27
+      : 30;
+  const methodTextSize = methods.length > 8 ? 16 : methods.length > 6 ? 18 : 20;
 
   return (
     <AbsoluteFill
-      style={{padding: '150px 140px 90px', display: 'flex', flexDirection: 'column'}}
+      style={{padding: '120px 140px 60px', display: 'flex', flexDirection: 'column'}}
     >
       <Reveal
         delay={0}
@@ -530,43 +551,36 @@ const SectionScene: React.FC<{lecture: LectureData; scene: LectureScene}> = ({
           borderRadius: 999,
           background: COLORS.accent,
           color: '#ffffff',
-          fontSize: 34,
+          fontSize: 30,
           fontWeight: 900,
         }}
       >
         {category}
       </Reveal>
-      <Reveal delay={12} style={{fontSize: 56, fontWeight: 900, marginTop: 12}}>
+      <Reveal delay={12} style={{fontSize: 50, fontWeight: 900, marginTop: 8}}>
         {scene.title}
       </Reveal>
-      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 24}}>
-        {(section?.methods.length ? section.methods : scene.body.map((body) => ({
-          id: body,
-          title: body,
-          recognition: '',
-          procedure: [],
-          caution: [],
-          example_ids: [],
-        }))).map((method, index) => (
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 16}}>
+        {methods.map((method, index) => (
           <Reveal
             key={method.id || method.title}
             delay={36 + index * 18}
             style={{
-              height: 145,
+              height: methodCardHeight,
               boxSizing: 'border-box',
               overflow: 'hidden',
               background: COLORS.panel,
               borderRadius: 24,
               borderTop: `8px solid ${COLORS.accent}`,
-              padding: '12px 28px',
+              padding: '8px 24px',
             }}
           >
-            <div style={{fontSize: 20, color: COLORS.accent, fontWeight: 900}}>
+            <div style={{fontSize: 18, color: COLORS.accent, fontWeight: 900}}>
               {String(index + 1).padStart(2, '0')}
             </div>
-            <div style={{fontSize: 30, fontWeight: 900, marginTop: 2}}>{method.title}</div>
+            <div style={{fontSize: methodTitleSize, fontWeight: 900, marginTop: 2}}>{method.title}</div>
             {method.recognition ? (
-              <div style={{fontSize: 20, color: COLORS.muted, marginTop: 4, lineHeight: 1.25}}>
+              <div style={{fontSize: methodTextSize, color: COLORS.muted, marginTop: 2, lineHeight: 1.18}}>
                 見分け方：{method.recognition}
               </div>
             ) : null}
