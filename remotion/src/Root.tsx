@@ -9,6 +9,7 @@ import {
   DEFAULT_LECTURE,
   LectureTemplate,
 } from './lecture-template';
+import differentialLectureProps from '../../textbooks/processed/微分/スキャン_20261126-2130/lecture.json';
 import {
   ConceptScene,
   CONCEPT_FRAMES,
@@ -118,7 +119,7 @@ export const RemotionRoot: React.FC = () => (
       width={WIDTH}
       height={HEIGHT}
       calculateMetadata={calculateLectureMetadata}
-      defaultProps={DEFAULT_LECTURE}
+      defaultProps={differentialLectureProps as typeof DEFAULT_LECTURE}
     />
   </>
 );
