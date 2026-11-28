@@ -1,7 +1,8 @@
-import {combineChunks, getVideoMetadata} from '@remotion/renderer';
+import {combineChunks, getVideoMetadata, RenderInternals} from '@remotion/renderer';
 import {mkdir, readFile, stat} from 'node:fs/promises';
 import path from 'node:path';
 import {createFrameChunkPlan} from './chunk-plan.mjs';
+import {validateOutputStreams} from './validate-output-streams.mjs';
 
 const chunkDirectory = path.resolve('out', 'chunks');
 const firstMetadataPath = path.join(chunkDirectory, 'part-0.json');
@@ -104,14 +105,40 @@ if (
   outputMetadata.height !== firstMetadata.height ||
   Math.abs(outputMetadata.fps - firstMetadata.fps) > 0.01 ||
   !outputMetadata.audioCodec ||
-  Math.abs(outputMetadata.durationInSeconds * firstMetadata.fps - totalFrames) >
-    1.1
+  !outputMetadata.canPlayInVideoTag ||
+  !outputMetadata.supportsSeeking
 ) {
   throw new Error(
     `Combined MP4 validation failed: ${JSON.stringify(outputMetadata)}`,
   );
 }
 
+const {stdout} = await RenderInternals.callFf({
+  args: [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type,codec_name,width,height,avg_frame_rate,duration,nb_frames',
+    '-of',
+    'json',
+    outputLocation,
+  ],
+  bin: 'ffprobe',
+  indent: false,
+  logLevel: 'error',
+  binariesDirectory: null,
+  cancelSignal: undefined,
+});
+const streamMetadata = JSON.parse(stdout);
+const verifiedStreams = validateOutputStreams({
+  streams: streamMetadata.streams,
+  totalFrames,
+  fps: firstMetadata.fps,
+  width: firstMetadata.width,
+  height: firstMetadata.height,
+  sampleRate: firstMetadata.sampleRate,
+});
+
 console.log(
-  `Verified ${outputLocation}: ${outputMetadata.width}x${outputMetadata.height} at ${outputMetadata.fps}fps with ${outputMetadata.audioCodec} audio.`,
+  `Verified ${outputLocation}: ${outputMetadata.width}x${outputMetadata.height} at ${outputMetadata.fps}fps, ${verifiedStreams.videoFrames} video frames, and ${outputMetadata.audioCodec} audio.`,
 );

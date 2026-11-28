@@ -555,7 +555,8 @@ GitHub Actionsで長尺動画をレンダーするときは、次を確認しま
 - 長尺レンダーでは`--concurrency=1`と`--disallow-parallel-encoding`がメモリ負荷を抑える選択肢です。並列エンコードを無効にすると速度が落ちる場合があります。`--log=verbose`は診断時だけにします。
 - 4分割を並列レンダーする場合は、同じMP4を単純に分割・連結せず、[Remotionの分散レンダー手順](https://www.remotion.dev/docs/distributed-rendering)に従います。各チャンクは同じ設定でH.264-TSと分離AACを作り、AACシームレス結合を有効にし、最終結合に`combineChunks()`を使います。これにより境界の音声処理をRemotionに任せ、チャンク結合時の再エンコードを避けます。フレーム範囲は実際のComposition尺から計算し、開始・終了が連続し、重複も欠落もないことを検証します。
 - GitHub Actionsでは4チャンクを別々のmatrix job（最大4ワーカー）で処理し、ワーカーごとのRemotion内`concurrency`は1に保ちます。`concurrency`は同一マシン内のブラウザータブ数であり、GitHub Actionsワーカー数ではありません。`fail-fast: false`にして、1チャンク失敗時も他チャンクの成果物を保存します。
-- 成功した各チャンクは個別のActions artifactとして保存し、結合ジョブはそれらをダウンロードしてMP4を作ります。レンダーチャンク失敗時はGitHubの「Re-run failed jobs」、結合だけの失敗時は結合ジョブだけを再実行し、成功済みartifactを再利用します。チャンクartifactの保持期間内に再実行してください。
+- 成功した各チャンクは個別のActions artifactとして保存し、結合ジョブはそれらをダウンロードしてMP4を作ります。レンダーチャンク失敗時はGitHubの「Re-run failed jobs」、結合だけの失敗時は`source_run_id`に元のrun IDを指定してワークフローを実行し、成功済みartifactを再利用します。チャンクartifactの保持期間内に再実行してください。
+- MP4のコンテナ尺はAACパケット末尾のパディング分だけ映像尺より長くなることがあります。コンテナ全体の尺だけで映像フレーム数を判定せず、ffprobeで映像ストリームの`nb_frames`がCompositionの総フレーム数と一致すること、音声ストリーム尺がAACパケット端数の許容範囲内であることを別々に確認します。
 - 最新の進捗行は、GitHub CLIと対象リポジトリへの認証があれば、次のようにジョブログから抽出できます。値を対象のrun ID・job ID・リポジトリに置き換えて実行します。これは取得時点のスナップショットです。
 
 ```powershell

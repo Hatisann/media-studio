@@ -11,7 +11,7 @@
     "render:lecture": "remotion render DifferentialLecture out/微分-lecture.mp4 --props ..\\textbooks\\processed\\微分\\スキャン_20261126-2130\\lecture.json",
     "render:lecture:chunk": "node scripts/render-lecture-chunk.mjs",
     "combine:lecture:chunks": "node scripts/combine-lecture-chunks.mjs",
-    "test:chunk-plan": "node --test scripts/chunk-plan.test.mjs",
+    "test:chunk-plan": "node --test scripts/chunk-plan.test.mjs scripts/validate-output-streams.test.mjs",
     "prepare:lecture": "python ..\\tools\\prepare_lecture_voice.py",
     "synthesize:lecture": "python ..\\tools\\synthesize_lecture_voice.py",
     "apply:script-diff": "python ..\\tools\\apply_script_agent_diff.py",
