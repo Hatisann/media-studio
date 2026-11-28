@@ -124,44 +124,6 @@ const Header: React.FC<{lecture: LectureData}> = ({lecture}) => (
   </div>
 );
 
-const SubtitleBar: React.FC<{text?: string}> = ({text}) => {
-  if (!text) {
-    return null;
-  }
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: 180,
-        right: 180,
-        bottom: 56,
-        zIndex: 30,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 8,
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 1380,
-          background: 'rgba(23,32,51,0.92)',
-          color: '#ffffff',
-          borderRadius: 12,
-          padding: '14px 28px',
-          fontSize: 34,
-          lineHeight: 1.35,
-          textAlign: 'center',
-          boxShadow: '0 8px 24px rgba(23,32,51,0.18)',
-        }}
-      >
-        {text}
-      </div>
-    </div>
-  );
-};
-
 const CoordinateDiagram: React.FC<{
   scene: LectureScene;
 }> = ({scene}) => {
@@ -493,8 +455,8 @@ const PrerequisiteScene: React.FC<{
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(2, 1fr)',
-        gap: 28,
-        marginTop: 44,
+        gap: 18,
+        marginTop: 28,
       }}
     >
       {(lecture.prerequisites?.length
@@ -510,21 +472,23 @@ const PrerequisiteScene: React.FC<{
           key={prerequisite.id}
           delay={36 + index * 18}
           style={{
-            minHeight: 180,
+            height: 205,
+            boxSizing: 'border-box',
+            overflow: 'hidden',
             background: COLORS.panel,
             borderRadius: 24,
             borderLeft: `8px solid ${COLORS.accent}`,
-            padding: '34px 40px',
+            padding: '22px 34px',
             boxShadow: '0 12px 40px rgba(37,99,235,0.08)',
           }}
         >
-          <div style={{fontSize: 28, color: COLORS.accent, fontWeight: 900}}>
+          <div style={{fontSize: 24, color: COLORS.accent, fontWeight: 900}}>
             前提 {String(index + 1).padStart(2, '0')}
           </div>
-          <div style={{fontSize: 42, fontWeight: 900, marginTop: 12}}>
+          <div style={{fontSize: 38, fontWeight: 900, marginTop: 6}}>
             {prerequisite.title}
           </div>
-          <div style={{fontSize: 28, color: COLORS.muted, marginTop: 14, lineHeight: 1.5}}>
+          <div style={{fontSize: 24, color: COLORS.muted, marginTop: 8, lineHeight: 1.35}}>
             {prerequisite.description}
           </div>
           {prerequisite.overview_video_url ? (
@@ -909,35 +873,6 @@ const SceneByKind: React.FC<{
 }> = ({lecture, scene, durationInFrames}) => {
   const frame = useCurrentFrame();
   const fps = lecture.remotion.fps || FPS;
-  const pauseFrames = Math.round(
-    (scene.voicevox?.pause_before_seconds ?? 0.18) * fps,
-  );
-  const activeFrames = Math.max(1, durationInFrames - pauseFrames);
-  const captionSource = scene.reading_text?.trim()
-    || scene.narration
-    || scene.subtitle?.join('')
-    || '';
-  const captions = splitJapaneseSubtitle(captionSource);
-  const weights = captions.map((caption) =>
-    Math.max(1, caption.length)
-      + (caption.match(/[、,]/g)?.length ?? 0) * 2
-      + (caption.match(/[。！？.!?]/g)?.length ?? 0) * 4,
-  );
-  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-  let subtitleText: string | undefined;
-  if (totalWeight > 0 && frame >= pauseFrames) {
-    const position = Math.min(
-      (frame - pauseFrames) / activeFrames,
-      0.999999,
-    ) * totalWeight;
-    let accumulated = 0;
-    const captionIndex = weights.findIndex((weight) => {
-      accumulated += weight;
-      return position < accumulated;
-    });
-    subtitleText = captions[Math.max(captionIndex, 0)];
-  }
-
   return (
   <SceneFrame durationInFrames={durationInFrames}>
     <Header lecture={lecture} />
@@ -994,7 +929,6 @@ const SceneByKind: React.FC<{
       || scene.kind === 'ending'
       ? <SummaryScene lecture={lecture} scene={scene} />
       : null}
-    <SubtitleBar text={subtitleText} />
   </SceneFrame>
   );
 };

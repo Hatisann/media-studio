@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -72,6 +72,7 @@ export const SceneFrame: React.FC<{
   children: React.ReactNode;
 }> = ({durationInFrames, children}) => {
   const frame = useCurrentFrame();
+  const frameRef = useRef<HTMLDivElement>(null);
   const frameOpacity = interpolate(
     frame,
     [durationInFrames - 12, durationInFrames],
@@ -80,8 +81,42 @@ export const SceneFrame: React.FC<{
   );
   const glowX = Math.sin(frame / 90) * 60;
 
+  useEffect(() => {
+    const root = frameRef.current;
+    if (!root) {
+      return;
+    }
+
+    const rootRect = root.getBoundingClientRect();
+    const overflowItems = Array.from(root.querySelectorAll<HTMLElement>('div'))
+      .map((element) => ({
+        element,
+        rect: element.getBoundingClientRect(),
+      }))
+      .filter(({rect}) =>
+        rect.left < rootRect.left - 1
+        || rect.right > rootRect.right + 1
+        || rect.top < rootRect.top - 1
+        || rect.bottom > rootRect.bottom + 1
+      )
+      .filter(({element, rect}) =>
+        rect.width > 1
+        && rect.height > 1
+        && element.textContent?.trim()
+      );
+
+    if (overflowItems.length > 0) {
+      const offenders = overflowItems
+        .slice(0, 5)
+        .map(({element}) => element.textContent?.trim().slice(0, 80) ?? '')
+        .join(' | ');
+      throw new Error(`Lecture layout overflow detected: ${offenders}`);
+    }
+  }, [frame]);
+
   return (
     <AbsoluteFill
+      ref={frameRef}
       style={{
         fontFamily: FONT_FAMILY,
         color: COLORS.text,
