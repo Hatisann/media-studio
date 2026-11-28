@@ -536,10 +536,10 @@ const SectionScene: React.FC<{lecture: LectureData; scene: LectureScene}> = ({
       >
         {category}
       </Reveal>
-      <Reveal delay={12} style={{fontSize: 64, fontWeight: 900, marginTop: 24}}>
+      <Reveal delay={12} style={{fontSize: 56, fontWeight: 900, marginTop: 12}}>
         {scene.title}
       </Reveal>
-      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 32, marginTop: 48}}>
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 24}}>
         {(section?.methods.length ? section.methods : scene.body.map((body) => ({
           id: body,
           title: body,
@@ -552,19 +552,21 @@ const SectionScene: React.FC<{lecture: LectureData; scene: LectureScene}> = ({
             key={method.id || method.title}
             delay={36 + index * 18}
             style={{
-              minHeight: 180,
+              height: 145,
+              boxSizing: 'border-box',
+              overflow: 'hidden',
               background: COLORS.panel,
               borderRadius: 24,
               borderTop: `8px solid ${COLORS.accent}`,
-              padding: '36px 44px',
+              padding: '12px 28px',
             }}
           >
-            <div style={{fontSize: 28, color: COLORS.accent, fontWeight: 900}}>
+            <div style={{fontSize: 20, color: COLORS.accent, fontWeight: 900}}>
               {String(index + 1).padStart(2, '0')}
             </div>
-            <div style={{fontSize: 42, fontWeight: 900, marginTop: 12}}>{method.title}</div>
+            <div style={{fontSize: 30, fontWeight: 900, marginTop: 2}}>{method.title}</div>
             {method.recognition ? (
-              <div style={{fontSize: 28, color: COLORS.muted, marginTop: 16, lineHeight: 1.5}}>
+              <div style={{fontSize: 20, color: COLORS.muted, marginTop: 4, lineHeight: 1.25}}>
                 見分け方：{method.recognition}
               </div>
             ) : null}
@@ -582,6 +584,8 @@ const MethodScene: React.FC<{
   const methods = lecture.sections.flatMap((section) => section.methods);
   const method = methods.find((item) => item.id === scene.method_id);
   const body = scene.body;
+  const stepCount = method?.procedure.length || body.length;
+  const stepFontSize = stepCount > 5 ? 26 : stepCount > 3 ? 28 : 30;
 
   return (
     <AbsoluteFill
@@ -594,29 +598,32 @@ const MethodScene: React.FC<{
         <Reveal
           delay={18}
           style={{
-            marginTop: 32,
+            marginTop: 24,
             background: COLORS.panel,
             borderLeft: `10px solid ${COLORS.accent}`,
             borderRadius: 18,
-            padding: '26px 48px',
-            fontSize: 36,
+            padding: '18px 36px',
+            fontSize: stepCount > 5 ? 26 : 30,
+            lineHeight: 1.35,
+            maxHeight: 110,
+            overflow: 'hidden',
           }}
         >
           問題で何を見る？　{method.recognition}
         </Reveal>
       ) : null}
-      <div style={{display: 'flex', flexDirection: 'column', gap: 18, marginTop: 34}}>
+      <div style={{display: 'flex', flexDirection: 'column', gap: 10, marginTop: 22}}>
         {(method?.procedure.length ? method.procedure : body).map((step, index) => (
           <Reveal
             key={`${step}-${index}`}
             delay={48 + index * 18}
-            style={{display: 'flex', alignItems: 'center', gap: 24, fontSize: 38}}
+            style={{display: 'flex', alignItems: 'center', gap: 18, fontSize: stepFontSize, lineHeight: 1.20}}
           >
             <div
               style={{
                 flex: '0 0 auto',
-                width: 54,
-                height: 54,
+                width: 48,
+                height: 48,
                 borderRadius: '50%',
                 border: `4px solid ${COLORS.accent}`,
                 color: COLORS.accent,
@@ -636,12 +643,15 @@ const MethodScene: React.FC<{
         <Reveal
           delay={60 + (method.procedure.length || body.length) * 18}
           style={{
-            marginTop: 28,
+            marginTop: 18,
             background: '#fff7ed',
             borderRadius: 18,
             border: '2px solid #fb923c',
-            padding: '22px 36px',
-            fontSize: 30,
+            padding: '14px 28px',
+            fontSize: 24,
+            lineHeight: 1.25,
+            maxHeight: 100,
+            overflow: 'hidden',
           }}
         >
           注意：{method.caution.join('／')}
