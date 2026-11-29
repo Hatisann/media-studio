@@ -38,6 +38,18 @@ class Settings:
     anthropic_timeout_seconds: int = int(os.getenv("ANTHROPIC_TIMEOUT_SECONDS", "120"))
     voicevox_base_url: str = os.getenv("VOICEVOX_BASE_URL", "http://127.0.0.1:50021").rstrip("/")
     voicevox_timeout_seconds: int = int(os.getenv("VOICEVOX_TIMEOUT_SECONDS", "600"))
+    youtube_client_secrets_file: str = os.getenv(
+        "YOUTUBE_CLIENT_SECRETS_FILE",
+        "data/google-client-secret.json",
+    )
+    youtube_oauth_token_file: str = os.getenv(
+        "YOUTUBE_OAUTH_TOKEN_FILE",
+        "data/youtube-oauth-token.json",
+    )
+    youtube_channel_id: str = os.getenv(
+        "YOUTUBE_CHANNEL_ID",
+        "UCYrhO2rr4HClqAUhhS1R3_A",
+    )
 
 
 settings = Settings()
