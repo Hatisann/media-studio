@@ -147,7 +147,7 @@ def upload_video(
             if status:
                 print(
                     f"Uploaded {status.progress() * 100:.1f}% "
-                    f"({channel['snippet'].get('title', actual_channel_id)})"
+                    f"(channel {actual_channel_id})"
                 )
         except HttpError as exc:
             raise RuntimeError(f"YouTubeアップロードに失敗しました: {exc}") from exc
@@ -232,7 +232,7 @@ def main() -> int:
                     "title": channel["snippet"].get("title"),
                     "authorized": True,
                 },
-                ensure_ascii=False,
+                ensure_ascii=True,
                 indent=2,
             )
         )
@@ -252,7 +252,7 @@ def main() -> int:
         privacy_status=args.privacy_status,
         expected_channel_id=args.channel_id,
     )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(result, ensure_ascii=True, indent=2))
     return 0
 
 

@@ -160,6 +160,8 @@ jobs:
         env:
           YOUTUBE_OAUTH_TOKEN_FILE: data/youtube-oauth-token.json
           YOUTUBE_CHANNEL_ID: UCYrhO2rr4HClqAUhhS1R3_A
+          PYTHONUTF8: 1
+          PYTHONIOENCODING: utf-8
         run: |
           python tools/upload_youtube_video.py remotion/out/微分-lecture.mp4 --title "第1章 微分" --description "東大レベルの微分講義" --tags "数学,微分,東大,高校数学" --privacy-status private --channel-id UCYrhO2rr4HClqAUhhS1R3_A
 
