@@ -8,7 +8,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",
+]
 
 
 def build_request_body(title: str, description: str, tags: list[str], category_id: str,
@@ -43,6 +46,9 @@ def authorize(client_secrets_file: Path, token_file: Path):
     credentials = None
     if token_file.is_file():
         credentials = Credentials.from_authorized_user_file(str(token_file), SCOPES)
+        granted_scopes = set(credentials.scopes or [])
+        if not set(SCOPES).issubset(granted_scopes):
+            credentials = None
 
     if not credentials or not credentials.valid:
         if credentials and credentials.expired and credentials.refresh_token:
