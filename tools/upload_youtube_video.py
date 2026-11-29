@@ -57,7 +57,7 @@ def authorize(client_secrets_file: Path, token_file: Path):
                 SCOPES,
             )
             credentials = flow.run_local_server(
-                port=8080,
+                port=0,
                 open_browser=True,
                 prompt="consent",
             )
