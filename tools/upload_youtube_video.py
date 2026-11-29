@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -158,8 +159,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="YouTube Data API videos.insertで非公開MP4をアップロードする",
     )
-    parser.add_argument("video_file")
-    parser.add_argument("--title", required=True)
+    parser.add_argument("video_file", nargs="?")
+    parser.add_argument("--title", default="第1章 微分")
     parser.add_argument("--description", default="")
     parser.add_argument("--tags", default="")
     parser.add_argument("--category-id", default="27")
@@ -178,15 +179,66 @@ def main() -> int:
     )
     parser.add_argument(
         "--channel-id",
-        default="UCYrhO2rr4HClqAUhhS1R3_A",
+        default=os.getenv("YOUTUBE_CHANNEL_ID", "UCYrhO2rr4HClqAUhhS1R3_A"),
+    )
+    parser.add_argument(
+        "--authorize-only",
+        action="store_true",
+        help="動画をアップロードせずOAuth認証とチャンネル確認だけを行う",
     )
     args = parser.parse_args()
 
+    client_secrets_file = resolve_from_root(
+        os.getenv(
+            "YOUTUBE_CLIENT_SECRETS_FILE",
+            args.client_secrets,
+        )
+    )
+    token_file = resolve_from_root(
+        os.getenv(
+            "YOUTUBE_OAUTH_TOKEN_FILE",
+            args.token,
+        )
+    )
+
+    if args.authorize_only:
+        credentials = authorize(client_secrets_file, token_file)
+        try:
+            from googleapiclient.discovery import build
+        except ImportError as exc:
+            raise RuntimeError("YouTube API dependenciesがありません") from exc
+        youtube = build("youtube", "v3", credentials=credentials)
+        response = youtube.channels().list(part="id,snippet", mine=True).execute()
+        channels = response.get("items", [])
+        if not channels:
+            raise RuntimeError("認証アカウントにYouTubeチャンネルがありません")
+        channel = channels[0]
+        actual_channel_id = channel["id"]
+        if args.channel_id and actual_channel_id != args.channel_id:
+            raise RuntimeError(
+                "YouTubeチャンネルが一致しません。"
+                f" 期待={args.channel_id} 実際={actual_channel_id}"
+            )
+        print(
+            json.dumps(
+                {
+                    "channelId": actual_channel_id,
+                    "title": channel["snippet"].get("title"),
+                    "authorized": True,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
     tags = [tag.strip() for tag in args.tags.split(",") if tag.strip()]
+    if not args.video_file:
+        raise ValueError("video_fileを指定するか--authorize-onlyを使ってください")
     result = upload_video(
         resolve_from_root(args.video_file),
-        client_secrets_file=resolve_from_root(args.client_secrets),
-        token_file=resolve_from_root(args.token),
+        client_secrets_file=client_secrets_file,
+        token_file=token_file,
         title=args.title,
         description=args.description,
         tags=tags,
