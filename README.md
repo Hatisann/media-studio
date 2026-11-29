@@ -362,7 +362,9 @@ data/google-client-secret.json
 data/youtube-oauth-token.json
 ```
 
-`data/google-client-secret.json`とトークンは`.gitignore`に含まれる`data/`配下だけに保存し、リポジトリへコミットしません。OAuthスコープは`youtube.upload`を使用します。
+`data/google-client-secret.json`とトークンは`.gitignore`に含まれる`data/`配下だけに保存し、リポジトリへコミットしません。OAuthスコープは`youtube.upload`と`youtube.force-ssl`を使用します。
+
+GitHub Actionsから直接アップロードする場合は、トークンJSON全体をリポジトリのActions secret `YOUTUBE_OAUTH_TOKEN_JSON`へ登録し、ワークフローの`upload_to_youtube: true`で実行します。Actions内で成功済みチャンクを結合し、ローカルへMP4をダウンロードせずに`videos.insert`へ送ります。既存チャンクを再利用する場合も同じ経路を使えます。
 
 ```powershell
 python tools/upload_youtube_video.py remotion/out/微分-lecture.mp4 `
